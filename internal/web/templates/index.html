@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仪表盘 - 服务器监控</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: rgba(255,255,255,0.05);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .navbar h1 { font-size: 20px; color: #fff; }
+        .nav-links a {
+            color: #a0a0a0;
+            text-decoration: none;
+            margin-left: 24px;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: #fff; }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .status-banner {
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .status-healthy { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid #22c55e; }
+        .status-warning { background: rgba(234,179,8,0.2); color: #facc15; border: 1px solid #eab308; }
+        .status-critical { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid #ef4444; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .card h3 {
+            color: #a0a0a0;
+            font-size: 14px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .card .value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .card .value.good { color: #4ade80; }
+        .card .value.warning { color: #facc15; }
+        .card .value.bad { color: #f87171; }
+        .card .sub { color: #6b7280; font-size: 14px; margin-top: 8px; }
+        .section-title {
+            font-size: 18px;
+            color: #fff;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .alert-list {
+            list-style: none;
+        }
+        .alert-item {
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .alert-item.critical { border-color: #ef4444; }
+        .alert-item.warning { border-color: #eab308; }
+        .alert-time { color: #6b7280; font-size: 14px; }
+        .alert-link {
+            color: #4a9eff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .alert-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>🖥️ 服务器监控</h1>
+        <div class="nav-links">
+            <a href="/">仪表盘</a>
+            <a href="/alerts">告警历史</a>
+            <a href="/metrics">指标详情</a>
+            <a href="/logout">退出</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="status-banner status-{{.Status}}">
+            {{if eq .Status "healthy"}}✅ 系统运行正常{{end}}
+            {{if eq .Status "warning"}}⚠️ 系统存在警告{{end}}
+            {{if eq .Status "critical"}}🚨 系统存在严重问题{{end}}
+        </div>
+
+        {{if .LatestMetrics}}
+        <div class="grid">
+            <div class="card">
+                <h3>TCP 握手成功率</h3>
+                <div class="value {{if ge .LatestMetrics.TCPHandshakeRate 0.9}}good{{else if ge .LatestMetrics.TCPHandshakeRate 0.7}}warning{{else}}bad{{end}}">
+                    {{printf "%.1f%%" (mul .LatestMetrics.TCPHandshakeRate 100)}}
+                </div>
+                <div class="sub">阈值: 90%</div>
+            </div>
+            <div class="card">
+                <h3>TCP 重传率</h3>
+                <div class="value {{if le .LatestMetrics.TCPRetransmitRate 100}}good{{else if le .LatestMetrics.TCPRetransmitRate 500}}warning{{else}}bad{{end}}">
+                    {{printf "%.0f" .LatestMetrics.TCPRetransmitRate}}/分钟
+                </div>
+                <div class="sub">阈值: 100/分钟</div>
+            </div>
+            <div class="card">
+                <h3>{{$.ProxyType}} 状态</h3>
+                <div class="value {{if and .LatestMetrics.ProxyAlive .LatestMetrics.ProxyListening}}good{{else}}bad{{end}}">
+                    {{if and .LatestMetrics.ProxyAlive .LatestMetrics.ProxyListening}}正常{{else}}异常{{end}}
+                </div>
+                <div class="sub">进程: {{if .LatestMetrics.ProxyAlive}}✓{{else}}✗{{end}} | 443端口: {{if .LatestMetrics.ProxyListening}}✓{{else}}✗{{end}}</div>
+            </div>
+            <div class="card">
+                <h3>日志更新</h3>
+                <div class="value {{if le .LatestMetrics.LogStaleSeconds 30}}good{{else if le .LatestMetrics.LogStaleSeconds 60}}warning{{else}}bad{{end}}">
+                    {{.LatestMetrics.LogStaleSeconds}}秒前
+                </div>
+                <div class="sub">阈值: 30秒</div>
+            </div>
+            <div class="card">
+                <h3>ESTABLISHED 连接</h3>
+                <div class="value good">{{.LatestMetrics.TCPEstablished}}</div>
+                <div class="sub">SYN_RECV: {{.LatestMetrics.TCPSynRecv}}</div>
+            </div>
+            <div class="card">
+                <h3>内存使用率</h3>
+                <div class="value {{if le .LatestMetrics.MemoryPercent 80}}good{{else if le .LatestMetrics.MemoryPercent 90}}warning{{else}}bad{{end}}">
+                    {{printf "%.1f%%" .LatestMetrics.MemoryPercent}}
+                </div>
+                <div class="sub">文件描述符: {{printf "%.1f%%" .LatestMetrics.FileDescPercent}}</div>
+            </div>
+        </div>
+        {{else}}
+        <div class="card">
+            <p>暂无监控数据</p>
+        </div>
+        {{end}}
+
+        <h2 class="section-title">最近告警</h2>
+        {{if .RecentAlerts}}
+        <ul class="alert-list">
+            {{range .RecentAlerts}}
+            <li class="alert-item {{.Severity}}">
+                <div>
+                    <strong>{{range .Anomalies}}{{.Description}} {{end}}</strong>
+                    <div class="alert-time">{{.Timestamp.Format "2006-01-02 15:04:05"}}</div>
+                </div>
+                <a href="/alerts/{{.ID}}" class="alert-link">查看详情 →</a>
+            </li>
+            {{end}}
+        </ul>
+        {{else}}
+        <div class="card">
+            <p>暂无告警记录</p>
+        </div>
+        {{end}}
+    </div>
+
+    <script>
+        // Auto refresh every 30 seconds
+        setTimeout(() => location.reload(), 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统设置 - 服务器监控</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: rgba(255,255,255,0.05);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .navbar h1 { font-size: 20px; color: #fff; }
+        .nav-links a {
+            color: #a0a0a0;
+            text-decoration: none;
+            margin-left: 24px;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: #fff; }
+        .nav-links a.active { color: #4a9eff; }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .page-title {
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 24px;
+        }
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .section h3 {
+            color: #fff;
+            font-size: 16px;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            color: #a0a0a0;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .form-group input[type="text"],
+        .form-group input[type="password"],
+        .form-group input[type="number"],
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+        .form-group .hint {
+            color: #6b7280;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .toggle {
+            position: relative;
+            width: 48px;
+            height: 26px;
+        }
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255,255,255,0.1);
+            transition: 0.3s;
+            border-radius: 26px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #fff;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        .toggle input:checked + .toggle-slider {
+            background-color: #4a9eff;
+        }
+        .toggle input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #4a9eff;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #3b8de8; }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.3); }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+        }
+        .log-paths-list {
+            margin-bottom: 12px;
+        }
+        .log-path-item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+        .log-path-item input {
+            flex: 1;
+            padding: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .log-path-item input:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+        .log-path-item .name-input {
+            width: 150px;
+            flex: 0 0 150px;
+        }
+        .add-path-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #4a9eff;
+            background: none;
+            border: 1px dashed rgba(74, 158, 255, 0.3);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .add-path-btn:hover {
+            border-color: #4a9eff;
+            background: rgba(74, 158, 255, 0.1);
+        }
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #f87171;
+            cursor: pointer;
+            padding: 8px;
+            font-size: 18px;
+        }
+        .remove-btn:hover { color: #ef4444; }
+        .save-section {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 24px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 16px 24px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast.success { background: #22c55e; }
+        .toast.error { background: #ef4444; }
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>服务器监控</h1>
+        <div class="nav-links">
+            <a href="/">仪表盘</a>
+            <a href="/alerts">告警历史</a>
+            <a href="/metrics">指标详情</a>
+            <a href="/settings" class="active">系统设置</a>
+            <a href="/logout">退出</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h2 class="page-title">系统设置</h2>
+
+        <form id="configForm" onsubmit="saveConfig(event)">
+            <!-- AI Configuration -->
+            <div class="section">
+                <h3>AI 分析配置</h3>
+                <div class="form-group">
+                    <label>API 地址</label>
+                    <input type="text" id="newapi_url" name="newapi_url" value="{{index .Config "newapi_url"}}" placeholder="https://api.example.com/v1">
+                    <div class="hint">OpenAI 兼容的 API 地址，例如 newapi</div>
+                </div>
+                <div class="form-group">
+                    <label>API 密钥</label>
+                    <input type="password" id="newapi_key" name="newapi_key" value="{{index .Config "newapi_key"}}" placeholder="sk-xxx">
+                </div>
+                <div class="form-group">
+                    <label>模型名称</label>
+                    <input type="text" id="ai_model" name="ai_model" value="{{index .Config "ai_model"}}" placeholder="claude-3-sonnet">
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" onclick="testAI()">测试连接</button>
+                </div>
+            </div>
+
+            <!-- Telegram Configuration -->
+            <div class="section">
+                <h3>Telegram 告警配置</h3>
+                <div class="form-group">
+                    <div class="toggle-group">
+                        <label class="toggle">
+                            <input type="checkbox" id="telegram_enabled" name="telegram_enabled" {{if index .Config "telegram_enabled"}}checked{{end}}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span>启用 Telegram 告警</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Bot Token</label>
+                    <input type="password" id="telegram_bot_token" name="telegram_bot_token" value="{{index .Config "telegram_bot_token"}}" placeholder="123456:ABC-DEF...">
+                </div>
+                <div class="form-group">
+                    <label>Chat ID</label>
+                    <input type="text" id="telegram_chat_id" name="telegram_chat_id" value="{{index .Config "telegram_chat_id"}}" placeholder="-1001234567890">
+                </div>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" onclick="testTelegram()">发送测试消息</button>
+                </div>
+            </div>
+
+            <!-- Proxy Log Configuration -->
+            <div class="section">
+                <h3>日志监控配置</h3>
+                <div class="form-group">
+                    <label>反向代理类型</label>
+                    <select id="proxy_type" name="proxy_type">
+                        <option value="nginx" {{if eq (index .Config "proxy_type") "nginx"}}selected{{end}}>nginx</option>
+                        <option value="caddy" {{if eq (index .Config "proxy_type") "caddy"}}selected{{end}}>caddy</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>日志路径</label>
+                    <div class="hint" style="margin-bottom: 12px">可配置多个日志路径，只监控指定名称的日志</div>
+                    <div id="logPathsList" class="log-paths-list">
+                        <!-- Log paths will be rendered here -->
+                    </div>
+                    <button type="button" class="add-path-btn" onclick="addLogPath()">+ 添加日志路径</button>
+                </div>
+            </div>
+
+            <!-- Monitor Thresholds -->
+            <div class="section">
+                <h3>监控阈值配置</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>TCP 握手成功率阈值</label>
+                        <input type="number" id="tcp_threshold" name="tcp_threshold" value="{{index .Config "tcp_threshold"}}" step="0.01" min="0" max="1">
+                        <div class="hint">低于此值触发告警 (0-1)</div>
+                    </div>
+                    <div class="form-group">
+                        <label>日志陈旧阈值 (秒)</label>
+                        <input type="number" id="log_stale_seconds" name="log_stale_seconds" value="{{index .Config "log_stale_seconds"}}" min="1">
+                        <div class="hint">日志超过此时间未更新触发告警</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>告警冷却时间 (秒)</label>
+                    <input type="number" id="alert_cooldown" name="alert_cooldown" value="{{index .Config "alert_cooldown"}}" min="0">
+                    <div class="hint">同类告警的最小间隔时间</div>
+                </div>
+            </div>
+
+            <div class="save-section">
+                <button type="submit" class="btn btn-primary" id="saveBtn">保存配置</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Initialize log paths from server data
+        let logPaths = {{if index .Config "proxy_log_paths"}}{{index .Config "proxy_log_paths"}}{{else}}[]{{end}};
+
+        function renderLogPaths() {
+            const container = document.getElementById('logPathsList');
+            if (!logPaths || logPaths.length === 0) {
+                logPaths = [{name: '', path: ''}];
+            }
+            container.innerHTML = logPaths.map((item, index) => `
+                <div class="log-path-item">
+                    <input type="text" class="name-input" placeholder="名称 (如 newapi)" value="${escapeHtml(item.name || '')}" onchange="updateLogPath(${index}, 'name', this.value)">
+                    <input type="text" placeholder="路径 (如 /var/log/nginx)" value="${escapeHtml(item.path || '')}" onchange="updateLogPath(${index}, 'path', this.value)">
+                    ${logPaths.length > 1 ? `<button type="button" class="remove-btn" onclick="removeLogPath(${index})">×</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function addLogPath() {
+            logPaths.push({name: '', path: ''});
+            renderLogPaths();
+        }
+
+        function removeLogPath(index) {
+            logPaths.splice(index, 1);
+            renderLogPaths();
+        }
+
+        function updateLogPath(index, field, value) {
+            logPaths[index][field] = value;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        async function saveConfig(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> 保存中...';
+
+            try {
+                const config = {
+                    newapi_url: document.getElementById('newapi_url').value,
+                    newapi_key: document.getElementById('newapi_key').value,
+                    ai_model: document.getElementById('ai_model').value,
+                    telegram_enabled: document.getElementById('telegram_enabled').checked,
+                    telegram_bot_token: document.getElementById('telegram_bot_token').value,
+                    telegram_chat_id: document.getElementById('telegram_chat_id').value,
+                    proxy_type: document.getElementById('proxy_type').value,
+                    proxy_log_paths: logPaths.filter(p => p.name && p.path),
+                    tcp_threshold: parseFloat(document.getElementById('tcp_threshold').value),
+                    log_stale_seconds: parseInt(document.getElementById('log_stale_seconds').value),
+                    alert_cooldown: parseInt(document.getElementById('alert_cooldown').value)
+                };
+
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(config)
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showToast('配置已保存并生效', 'success');
+                } else {
+                    showToast(data.error || '保存失败', 'error');
+                }
+            } catch (error) {
+                showToast('保存失败: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '保存配置';
+            }
+        }
+
+        async function testTelegram() {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> 测试中...';
+
+            try {
+                const response = await fetch('/api/config/test-telegram', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        bot_token: document.getElementById('telegram_bot_token').value,
+                        chat_id: document.getElementById('telegram_chat_id').value
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showToast('测试消息已发送', 'success');
+                } else {
+                    showToast(data.error || '测试失败', 'error');
+                }
+            } catch (error) {
+                showToast('测试失败: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '发送测试消息';
+            }
+        }
+
+        async function testAI() {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> 测试中...';
+
+            try {
+                const response = await fetch('/api/config/test-ai', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        api_url: document.getElementById('newapi_url').value,
+                        api_key: document.getElementById('newapi_key').value,
+                        model: document.getElementById('ai_model').value
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showToast('AI 连接测试成功', 'success');
+                } else {
+                    showToast(data.error || '测试失败', 'error');
+                }
+            } catch (error) {
+                showToast('测试失败: ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '测试连接';
+            }
+        }
+
+        // Initialize
+        renderLogPaths();
+    </script>
+</body>
+</html>

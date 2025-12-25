@@ -1,0 +1,54 @@
+services:
+  monitor:
+    build: .
+    container_name: server-monitor
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    volumes:
+      # Data persistence
+      - ./data:/app/data
+      # Proxy logs (adjust path as needed)
+      - ${PROXY_LOG_PATH:-/var/log/nginx}:/var/log/proxy:ro
+      # Host proc filesystem for metrics
+      - /proc:/host/proc:ro
+    environment:
+      # Telegram alerts
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+
+      # AI analysis via newapi
+      - NEWAPI_URL=${NEWAPI_URL:-}
+      - NEWAPI_KEY=${NEWAPI_KEY:-}
+      - AI_MODEL=${AI_MODEL:-claude-3-sonnet}
+
+      # Proxy configuration
+      - PROXY_TYPE=${PROXY_TYPE:-nginx}
+      - PROXY_LOG_PATH=/var/log/proxy
+
+      # Monitor settings
+      - CHECK_INTERVAL=${CHECK_INTERVAL:-30s}
+      - TCP_SUCCESS_THRESHOLD=${TCP_SUCCESS_THRESHOLD:-0.9}
+      - LOG_STALE_SECONDS=${LOG_STALE_SECONDS:-30}
+      - ALERT_COOLDOWN=${ALERT_COOLDOWN:-300s}
+
+      # Web interface
+      - WEB_PORT=${WEB_PORT:-8080}
+      - WEB_USERNAME=${WEB_USERNAME:-admin}
+      - WEB_PASSWORD=${WEB_PASSWORD:-changeme}
+      - SESSION_EXPIRE=${SESSION_EXPIRE:-24h}
+
+      # Data directory
+      - DATA_DIR=/app/data
+
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+# Volumes for data persistence
+volumes:
+  monitor-data:

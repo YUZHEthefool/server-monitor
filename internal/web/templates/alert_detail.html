@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>告警详情 - 服务器监控</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: rgba(255,255,255,0.05);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .navbar h1 { font-size: 20px; color: #fff; }
+        .nav-links a {
+            color: #a0a0a0;
+            text-decoration: none;
+            margin-left: 24px;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover { color: #fff; }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .back-link {
+            color: #4a9eff;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .alert-header {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border-left: 4px solid;
+        }
+        .alert-header.critical { border-color: #ef4444; }
+        .alert-header.warning { border-color: #eab308; }
+        .alert-header h2 { color: #fff; margin-bottom: 8px; }
+        .alert-time { color: #6b7280; }
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .section h3 {
+            color: #fff;
+            margin-bottom: 16px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .section h3:hover { color: #4a9eff; }
+        .anomaly-list {
+            list-style: none;
+        }
+        .anomaly-item {
+            padding: 12px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .anomaly-item .type {
+            color: #6b7280;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        .ai-analysis {
+            white-space: pre-wrap;
+            line-height: 1.6;
+            color: #d1d5db;
+        }
+        .export-path {
+            font-family: monospace;
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 8px;
+            word-break: break-all;
+        }
+        .log-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .log-tab {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: #a0a0a0;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .log-tab:hover { background: rgba(255,255,255,0.15); color: #fff; }
+        .log-tab.active { background: #4a9eff; color: #fff; }
+        .log-content {
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 500px;
+            overflow-y: auto;
+            color: #d1d5db;
+        }
+        .log-panel { display: none; }
+        .log-panel.active { display: block; }
+        .no-logs {
+            color: #6b7280;
+            text-align: center;
+            padding: 40px;
+        }
+        .ai-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .ai-section-header h3 {
+            margin-bottom: 0;
+        }
+        .analyze-btn {
+            padding: 8px 16px;
+            background: #4a9eff;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .analyze-btn:hover { background: #3b8de8; }
+        .analyze-btn:disabled {
+            background: #6b7280;
+            cursor: not-allowed;
+        }
+        .analyze-btn.loading {
+            position: relative;
+            color: transparent;
+        }
+        .analyze-btn.loading::after {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            top: 50%;
+            left: 50%;
+            margin-left: -8px;
+            margin-top: -8px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .ai-error {
+            color: #ef4444;
+            padding: 12px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+        .ai-placeholder {
+            color: #6b7280;
+            text-align: center;
+            padding: 24px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>🖥️ 服务器监控</h1>
+        <div class="nav-links">
+            <a href="/">仪表盘</a>
+            <a href="/alerts">告警历史</a>
+            <a href="/metrics">指标详情</a>
+            <a href="/logout">退出</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <a href="/alerts" class="back-link">← 返回告警列表</a>
+
+        {{if .Alert}}
+        <div class="alert-header {{.Alert.Severity}}">
+            <h2>告警 #{{.Alert.ID}}</h2>
+            <div class="alert-time">{{.Alert.Timestamp.Format "2006-01-02 15:04:05"}}</div>
+        </div>
+
+        <div class="section">
+            <h3>检测到的异常</h3>
+            <ul class="anomaly-list">
+                {{range .Alert.Anomalies}}
+                <li class="anomaly-item">
+                    <div class="type">{{.Type}} | {{.Severity}}</div>
+                    <div>{{.Description}}</div>
+                </li>
+                {{end}}
+            </ul>
+        </div>
+
+        <div class="section">
+            <div class="ai-section-header">
+                <h3>🤖 AI 分析</h3>
+                <button id="analyzeBtn" class="analyze-btn" onclick="runAnalysis({{.Alert.ID}})">
+                    {{if .Alert.AIAnalysis}}重新分析{{else}}开始分析{{end}}
+                </button>
+            </div>
+            <div id="aiResult">
+                {{if .Alert.AIAnalysis}}
+                <div class="ai-analysis">{{.Alert.AIAnalysis}}</div>
+                {{else}}
+                <div class="ai-placeholder">点击"开始分析"按钮，AI 将根据告警信息和导出的日志进行分析</div>
+                {{end}}
+            </div>
+        </div>
+
+        {{if .Logs}}
+        <div class="section">
+            <h3>📋 导出的日志</h3>
+            <div class="log-tabs">
+                {{if index .Logs "metrics.json"}}<button class="log-tab active" onclick="showLog('metrics')">指标快照</button>{{end}}
+                {{if index .Logs "connections.txt"}}<button class="log-tab" onclick="showLog('connections')">连接状态</button>{{end}}
+                {{if index .Logs "tcp_stats.txt"}}<button class="log-tab" onclick="showLog('tcp')">TCP统计</button>{{end}}
+                {{if index .Logs "access.log"}}<button class="log-tab" onclick="showLog('access')">访问日志</button>{{end}}
+                {{if index .Logs "error.log"}}<button class="log-tab" onclick="showLog('error')">错误日志</button>{{end}}
+                {{if index .Logs "dmesg.txt"}}<button class="log-tab" onclick="showLog('dmesg')">系统日志</button>{{end}}
+            </div>
+
+            {{if index .Logs "metrics.json"}}
+            <div id="log-metrics" class="log-panel active">
+                <pre class="log-content">{{index .Logs "metrics.json"}}</pre>
+            </div>
+            {{end}}
+
+            {{if index .Logs "connections.txt"}}
+            <div id="log-connections" class="log-panel">
+                <pre class="log-content">{{index .Logs "connections.txt"}}</pre>
+            </div>
+            {{end}}
+
+            {{if index .Logs "tcp_stats.txt"}}
+            <div id="log-tcp" class="log-panel">
+                <pre class="log-content">{{index .Logs "tcp_stats.txt"}}</pre>
+            </div>
+            {{end}}
+
+            {{if index .Logs "access.log"}}
+            <div id="log-access" class="log-panel">
+                <pre class="log-content">{{index .Logs "access.log"}}</pre>
+            </div>
+            {{end}}
+
+            {{if index .Logs "error.log"}}
+            <div id="log-error" class="log-panel">
+                <pre class="log-content">{{index .Logs "error.log"}}</pre>
+            </div>
+            {{end}}
+
+            {{if index .Logs "dmesg.txt"}}
+            <div id="log-dmesg" class="log-panel">
+                <pre class="log-content">{{index .Logs "dmesg.txt"}}</pre>
+            </div>
+            {{end}}
+        </div>
+        {{else}}
+        <div class="section">
+            <h3>📋 导出的日志</h3>
+            <div class="no-logs">暂无日志文件</div>
+        </div>
+        {{end}}
+
+        {{if .Alert.ExportPath}}
+        <div class="section">
+            <h3>📁 日志导出路径</h3>
+            <div class="export-path">{{.Alert.ExportPath}}</div>
+        </div>
+        {{end}}
+        {{end}}
+    </div>
+
+    <script>
+        function showLog(type) {
+            // Hide all panels
+            document.querySelectorAll('.log-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.log-tab').forEach(t => t.classList.remove('active'));
+
+            // Show selected panel
+            document.getElementById('log-' + type).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        async function runAnalysis(alertId) {
+            const btn = document.getElementById('analyzeBtn');
+            const resultDiv = document.getElementById('aiResult');
+
+            // Set loading state
+            btn.disabled = true;
+            btn.classList.add('loading');
+            btn.textContent = '分析中...';
+
+            try {
+                const response = await fetch(`/api/alerts/${alertId}/analyze`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="ai-analysis">${escapeHtml(data.analysis)}</div>`;
+                    btn.textContent = '重新分析';
+                } else {
+                    resultDiv.innerHTML = `<div class="ai-error">❌ ${escapeHtml(data.error)}</div>`;
+                    btn.textContent = '重试分析';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="ai-error">❌ 请求失败: ${escapeHtml(error.message)}</div>`;
+                btn.textContent = '重试分析';
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('loading');
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML.replace(/\n/g, '<br>');
+        }
+    </script>
+</body>
+</html>
